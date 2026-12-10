@@ -128,12 +128,42 @@ async function createSession(env,userId,origin) {
   await env.DB.prepare("INSERT INTO sessions(id,user_id,token_hash,created_at,expires_at) VALUES(?,?,?,?,?)").bind(crypto.randomUUID(),userId,await sha(token),now,now+30*24*60*60*1000).run();
   return json({success:true,token,expires_at:now+30*24*60*60*1000},200,origin);
 }
+
 export default {
-  async fetch(request,env) {
-    const origin=request.headers.get("Origin")||"";
-    const allowed=(env.ALLOWED_ORIGINS||"").split(",").map(v=>v.trim()).filter(Boolean);
-    if(!allowed.includes(origin)) return new Response("Origin not allowed",{status:403});
-    try { return await handle(request,env,new URL(request.url),origin); }
-    catch(error) { console.error("N2 API internal error",error?.message||"unknown"); return fail("Kesalahan server",500,origin); }
+  async fetch(request, env) {
+    const origin = request.headers.get("Origin") || "";
+    const allowed = (env.ALLOWED_ORIGINS || "")
+      .split(",")
+      .map(v => v.trim())
+      .filter(Boolean);
+
+    // Tolak hanya jika Origin dikirim tetapi tidak diizinkan.
+    if (origin && !allowed.includes(origin)) {
+      return new Response("Origin not allowed", { status: 403 });
+    }
+
+    // Tangani preflight CORS.
+    if (request.method === "OPTIONS") {
+      if (!origin) {
+        return new Response(null, { status: 204 });
+      }
+
+      return new Response(null, {
+        status: 204,
+        headers: {
+          ...CORS_HEADERS,
+          "Access-Control-Allow-Origin": origin
+        }
+      });
+    }
+
+    try {
+      return await handle(request, env, new URL(request.url), origin);
+    } catch (error) {
+      console.error("N2 API internal error", error?.message || "unknown");
+      return fail("Kesalahan server", 500, origin);
+    }
   }
+};
+
 };
