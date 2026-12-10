@@ -1,0 +1,15 @@
+name = "n2-multidevice-api"
+main = "worker/index.js"
+compatibility_date = "2026-12-10"
+
+[vars]
+ALLOWED_ORIGINS = "https://USERNAME.github.io"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "n2-multidevice"
+database_id = "PASTE_D1_DATABASE_ID"
+
+# Set secrets separately with wrangler secret put:
+# SETUP_SECRET
+# DEVICE_ENCRYPTION_KEY
